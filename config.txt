@@ -1,0 +1,10 @@
+# width & height
+WIDTH=10
+HEIGHT= 10
+
+# entry & exit
+ENTRY = 1,2
+EXIT = 7,6
+
+OUTPUT_FILE=maze.txt
+PERFECT=false
