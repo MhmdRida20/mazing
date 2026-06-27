@@ -18,8 +18,8 @@ from .renderer import Renderer
 
 # Target reveal duration and the per-frame delay bounds, in seconds.
 _DURATION_SECONDS = 1.2
-_MIN_DELAY = 0.08
-_MAX_DELAY = 0.35
+_MIN_DELAY = 0.008
+_MAX_DELAY = 0.035
 
 
 def _delay_for(frame_count: int) -> float:
@@ -46,31 +46,32 @@ def reveal_path(
     if not frames:
         return
 
-    # Redraw the base maze (without the path) at the top of the screen
-    # so the paint positions stay correct even if the input line caused
-    # the terminal to scroll.
+    # If the maze is taller than the terminal, writing it scrolls rows
+    # off the top into the scrollback, where they can never be painted
+    # again (cursor addressing only reaches the live screen). At the
+    # moment those rows scroll away the animation hasn't revealed
+    # anything yet, so they're written with no path at all -- baking in
+    # the finished path here would show progress ahead of the still
+    # mid-animation visible rows if the user scrolled up to look. The
+    # caller re-draws the whole maze with the completed path right
+    # after this function returns, which is what fixes those rows up.
+    display_rows, _ = renderer.display_dimensions()
+    terminal_lines = shutil.get_terminal_size().lines
+    offset = max(0, display_rows - terminal_lines)
+
     screen.hide_cursor()
     screen.home()
     screen.write(renderer.render(theme, False))
     screen.flush()
 
-    # If the maze is taller than the terminal, writing it scrolled the
-    # screen, so row 1 of the maze is no longer row 1 of the viewport.
-    # Shift paint positions by that scroll offset, skipping frames that
-    # landed off-screen (they're still drawn correctly by the final,
-    # non-animated render).
-    display_rows, _ = renderer.display_dimensions()
-    terminal_lines = shutil.get_terminal_size().lines
-    offset = max(0, display_rows - terminal_lines)
-
+    live_frames = [frame for frame in frames if frame[0] > offset]
     block = " " * renderer.block_width
-    delay = _delay_for(len(frames))
-    for row, col, color in frames:
+    delay = _delay_for(len(live_frames))
+    for row, col, color in live_frames:
         visible_row = row - offset
-        if 1 <= visible_row <= terminal_lines:
-            screen.move_to(visible_row, col)
-            screen.write(bg(color) + block + RESET)
-            screen.flush()
+        screen.move_to(visible_row, col)
+        screen.write(bg(color) + block + RESET)
+        screen.flush()
         if on_step is not None:
             on_step()
         time.sleep(delay)

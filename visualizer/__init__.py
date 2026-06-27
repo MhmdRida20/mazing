@@ -1,9 +1,13 @@
 """Terminal visualizer for A-Maze-ing maze output files."""
 
-from . import screen
-from .animation import reveal_path
-from .colors import Palette
 from .maze import Maze
-from .renderer import Renderer
+from .app import Palette, Renderer, screen, reveal_path, run_visualizer
 
-__all__ = ['screen', 'reveal_path', 'Palette', 'Maze', 'Renderer']
+__all__ = [
+    "Maze",
+    "Palette",
+    "Renderer",
+    "screen",
+    "reveal_path",
+    "run_visualizer",
+]
